@@ -35,14 +35,17 @@ async function getImageURL(targetIndex) {
         return container.querySelectorAll('div[role="button"]:has(img)')[1]?.querySelector('img')?.src ?? null; 
         // 0 is the user icon, 1 is the image wrapper (without :has(img) it would be 2 for img, 1 for the contextual menu,)
     } catch (err) {
-        alert(`Failed to extract image: ${err}`);
+        setAlertMsg(`Failed to extract image: ${err}`);
         return null;
     }
 }
 
 async function init() {
     const tab = await getCurrentTab();
-    if (!chrome.scripting || !tab) return null;
+    if (!chrome.scripting || !tab) {
+        setAlertMsg("This extension only works on Instagram web pages");
+        return;
+    }
 
     const url = new URL(tab.url);
 
