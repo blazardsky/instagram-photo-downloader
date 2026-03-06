@@ -1,0 +1,10 @@
+{
+  "name": "Instagram Photo Downloader",
+  "description": "Use this extension to open instagram images in a new window and see them in full resolution.",
+  "version": "1.0",
+  "manifest_version": 3,
+  "action": {
+    "default_popup": "igpd.html",
+    "default_icon": "igpd_extensions.png"
+  }
+}
