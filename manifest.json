@@ -6,5 +6,11 @@
   "action": {
     "default_popup": "igpd.html",
     "default_icon": "igpd_extensions.png"
-  }
+  },
+  "permissions": [
+    "activeTab"
+  ],
+  "host_permissions": [
+    "https://www.instagram.com/*"
+  ]
 }

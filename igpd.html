@@ -1,5 +1,34 @@
-<html>
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+  <meta charset="UTF-8">
+  <style>
+    body {
+      padding: 8px 4px;
+      font-size: 0.75rem;
+    }
+    a {
+      font-family: emoji;
+      background: hsl(310, 43%, 97%);
+      padding: 8px;
+      border-radius: 2px;
+    }
+    a:hover,
+    a:focus {
+      background: hsl(311, 100%, 66%);
+      box-shadow: 1px 4px 4px hsl(311, 80%, 10%, 0.15);
+    }
+    div {
+      min-width: 100px;
+    }
+  </style>
+  </head>
   <body>
-    <script src="main.js"></script>
+    <div role="alert" hidden aria-hidden="true">
+    </div>
+    <a href="" target="_blank" rel="noopener noreferrer" title="open image in a new window">
+      &#128248;
+    </a>
+    <script type="module" src="main.js"></script>
   </body>
 </html>
