@@ -12,6 +12,7 @@ async function getCurrentTab() {
 
 async function getImageURL(tabId) {
 
+
     try {
         const results = await chrome.scripting.executeScript({
             target: { tabId },
