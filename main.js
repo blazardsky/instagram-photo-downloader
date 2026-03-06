@@ -24,12 +24,11 @@ async function getImageURL(targetIndex) {
         if (!container) return null;
     
         if(targetIndex !== null){ // if i have a carousel, i use the class selector method to get the images
-            const images = Array.from(container.querySelectorAll('div._aagv'));
-            // if it's the very first image (index 0), get the first slide.
-            // else, index 0 is the 'Previous' and index 1 is 'Current' img wrapper.
-            const currentImage = (targetIndex === 0) ? images[0] : images[1];
-            if (currentImage?.querySelector('video')) return null;
-            return currentImage?.querySelector('img')?.src || null;
+            const images = Array.from(container.querySelectorAll('img, video')).filter(img => img.getBoundingClientRect().width > 250); // filter size to remove profile pictrures & similar
+            
+            const currentImage = images[targetIndex];
+            if (currentImage?.matches(':is(video)')) return null;
+            return currentImage?.src || null;
         }
         // if i don't have a carousel, i should have a single image...
         return container.querySelectorAll('div[role="button"]:has(img)')[1]?.querySelector('img')?.src ?? null; 
