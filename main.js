@@ -3,6 +3,14 @@
 const BTN = document.querySelector('a');
 const MSG = document.querySelector('div[role="alert"]');
 
+function setAlertMsg(text){
+    if (!MSG || !BTN) return;
+    MSG.textContent = text;
+    MSG.ariaHidden = "false";
+    MSG.hidden = false;
+    BTN.style.display = "none";
+}
+
 async function getCurrentTab() {
     let queryOptions = { active: true, lastFocusedWindow: true };
     // `tab` will either be a `tabs.Tab` instance or `undefined`.
@@ -10,83 +18,60 @@ async function getCurrentTab() {
     return tab;
 }
 
-async function getImageURL(tab) {
-    if (!chrome.scripting) return null;
-
+async function getImageURL(targetIndex) {
     try {
-        const results = await chrome.scripting.executeScript({
-            target: { tabId: tab.id },
-            func: () => {
-                // look for current image viewer container
-                const container = document.querySelector('article div._aagv') || 
-                                document.querySelector('article div[role="presentation"]');
-                
-                if (!container) return null;
-
-                const imgs = container.querySelectorAll('img');
-                
-                if (imgs.length === 0) return null;
-                if (imgs.length === 1) return imgs[0].src; // single image no carousel
-
-                // look for the image whose horizontal center is closest to the containers's center
-                const rectContainer = container.getBoundingClientRect();
-                const containerCenter = rectContainer.left + (rectContainer.width / 2);
-                
-                let closestImg = imgs[0];
-                let minDistance = Infinity;
-
-                imgs.forEach(img => {
-                    const rect = img.getBoundingClientRect();
-                    const imgCenter = rect.left + (rect.width / 2);
-                    const distance = Math.abs(containerCenter - imgCenter);
-
-                    if (distance < minDistance) {
-                        minDistance = distance;
-                        closestImg = img;
-                    }
-                });
-
-                return closestImg ? closestImg.src : null;
-            }
-        });
-
-        return results[0]?.result || null;
+        const container = document.querySelector('article');
+        if (!container) return null;
+    
+        if(targetIndex !== null){ // if i have a carousel, i use the class selector method to get the images
+            const images = Array.from(container.querySelectorAll('div._aagv'));
+            // if it's the very first image (index 0), get the first slide.
+            // else, index 0 is the 'Previous' and index 1 is 'Current' img wrapper.
+            const currentImage = (targetIndex === 0) ? images[0] : images[1];
+            if (currentImage?.querySelector('video')) return null;
+            return currentImage?.querySelector('img')?.src || null;
+        }
+        // if i don't have a carousel, i should have a single image...
+        return container.querySelectorAll('div[role="button"]:has(img)')[1]?.querySelector('img')?.src ?? null; 
+        // 0 is the user icon, 1 is the image wrapper (without :has(img) it would be 2 for img, 1 for the contextual menu,)
     } catch (err) {
-        console.error("Failed to extract image:", err);
+        alert(`Failed to extract image: ${err}`);
         return null;
     }
 }
 
-function setAlertMsg(text){
-    MSG.textContent = text;
-    MSG.ariaHidden="false";
-    MSG.hidden=false;
-    BTN.style.display = "none"; 
-}
-
-
 async function init() {
     const tab = await getCurrentTab();
-    
-    // Check the URL to find out if ig is open /is open with viewer
-    const isIG = tab.url.startsWith('https://www.instagram.com/');
-    const isPost = tab.url.startsWith('https://www.instagram.com/p/');
+    if (!chrome.scripting || !tab) return null;
+
+    const url = new URL(tab.url);
+
+    const isIG = url.hostname.includes("instagram.com");
+    const isPost = /^\/(?:[^/]+\/)?p\/[^/]+/.test(url.pathname); // check if it's instagram.com/p/ or instagram.com/username/p/
 
     if (!isIG) {
         setAlertMsg("Open Instagram first!");
         return;
     }
+    
+    const imgIndexParam = url.searchParams.get('img_index');
+    // IG uses 1-based indexes, e.g., ?img_index=1 for the first image. I convert it to 0-based
+    const targetIndex = imgIndexParam ? parseInt(imgIndexParam, 10) - 1 : null; 
 
     if (isPost) {
-        const imgSrc = await getImageURL(tab);
-        if (imgSrc) {
-            BTN.href = imgSrc;
+        const imgSrc = await chrome.scripting.executeScript({
+            target: { tabId: tab.id },
+            args: [targetIndex],
+            func: getImageURL,
+        });
+        if (imgSrc[0]?.result) {
+            BTN.href = imgSrc[0].result;
             BTN.title = "Click to open full-res image";
         } else {
-            setAlertMsg("Couldn't find the image url");
+            setAlertMsg("Couldn't find the image url (videos not supported)");
         }
     } else {
-        setAlertMsg("Click a post to open it");
+        setAlertMsg("Open a post with an image!");
     }
 }
 
