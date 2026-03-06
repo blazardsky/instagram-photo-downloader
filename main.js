@@ -10,22 +10,49 @@ async function getCurrentTab() {
     return tab;
 }
 
-async function getImageURL(tabId) {
-
+async function getImageURL(tab) {
+    if (!chrome.scripting) return null;
 
     try {
         const results = await chrome.scripting.executeScript({
-            target: { tabId },
+            target: { tabId: tab.id },
             func: () => {
-                // Look for the main image in the post article
-                const img = document.querySelector('article img[srcset], div[role="button"] img');
-                return img ? img.src : null;
+                // look for current image viewer container
+                const container = document.querySelector('article div._aagv') || 
+                                document.querySelector('article div[role="presentation"]');
+                
+                if (!container) return null;
+
+                const imgs = container.querySelectorAll('img');
+                
+                if (imgs.length === 0) return null;
+                if (imgs.length === 1) return imgs[0].src; // single image no carousel
+
+                // look for the image whose horizontal center is closest to the containers's center
+                const rectContainer = container.getBoundingClientRect();
+                const containerCenter = rectContainer.left + (rectContainer.width / 2);
+                
+                let closestImg = imgs[0];
+                let minDistance = Infinity;
+
+                imgs.forEach(img => {
+                    const rect = img.getBoundingClientRect();
+                    const imgCenter = rect.left + (rect.width / 2);
+                    const distance = Math.abs(containerCenter - imgCenter);
+
+                    if (distance < minDistance) {
+                        minDistance = distance;
+                        closestImg = img;
+                    }
+                });
+
+                return closestImg ? closestImg.src : null;
             }
         });
 
-        return results[0].result;
+        return results[0]?.result || null;
     } catch (err) {
-        console.error("Script injection failed:", err);
+        console.error("Failed to extract image:", err);
         return null;
     }
 }
@@ -51,7 +78,7 @@ async function init() {
     }
 
     if (isPost) {
-        const imgSrc = await getImageURL(tab.id);
+        const imgSrc = await getImageURL(tab);
         if (imgSrc) {
             BTN.href = imgSrc;
             BTN.title = "Click to open full-res image";
@@ -63,4 +90,4 @@ async function init() {
     }
 }
 
-init();
+init(); // loads on every "click" of the extension button
